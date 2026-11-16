@@ -21,49 +21,43 @@ Together, this is a small activity log that connects what you did with what you 
 This is the as-is picture. Update it when a refactor moves a responsibility out of `app.py`.
 
 ```mermaid
-graph TB
-    client[HTTP client]
+flowchart TD
+    Client([Client])
 
-    subgraph Handlers
-        getAct[GET activities]
-        postAct[POST activities]
-        postLog[POST log]
-        undo[POST undo]
-        getNotes[GET notices]
-        getCal[GET calories]
-        postUser[POST user]
-        stats[GET stats]
-        targets[GET targets]
-    end
+    RL["decorators/request_log.py<br/>@request_log"]
+    Req["Requests<br/>singleton/requests.py"]
 
-    client --> Handlers
-    getAct ~~~ postAct
-    postAct ~~~ postLog
-    postLog ~~~ undo
-    undo ~~~ getNotes
-    getNotes ~~~ getCal
-    getCal ~~~ postUser
-    postUser ~~~ stats
-    stats ~~~ targets
+    Client --> RL
+    RL -->|"updates count, last_path, last_seconds"| Req
 
-    getAct -->|reads| a1[activities.json]
-    postAct -->|writes| a2[activities.json]
-    postLog -->|reads| a3[activities.json]
-    postLog -->|writes| logs1[logs.json]
-    postLog -->|writes| notes1[notices.json]
-    undo -->|writes| logs2[logs.json]
-    getNotes -->|reads| notes2[notices.json]
-    getCal -->|reads| logs3[logs.json]
-    getCal -->|reads| a4[activities.json]
-    postUser -->|writes| user1[user.json]
-    stats -->|reads| requests[REQUESTS]
-    targets -->|reads| user2[user.json]
-    targets -->|reads| logs4[logs.json]
-    targets -->|reads| a5[activities.json]
-    targets --> bands[LIFESTYLE_ACTIVITY]
-    bands --> names[ACTIVITY_FOR_API]
-    names -->|calls| macros[Macros API]
-    Handlers -->|each call updates| requests
+    RL --> R1["POST /log"]
+    RL --> R2["POST /log/undo"]
+    RL --> R3["GET /notices"]
+    RL --> R4["GET /stats"]
+    RL --> R5["GET /activities"]
+    RL --> R6["POST /activities"]
+    RL --> R7["GET /calories"]
+    RL --> R8["POST /user"]
+    RL --> R9["GET /targets"]
+
+    R4 -.->|"reads same instance"| Req
+
+    R1 --> Calc["Calorie calculation"]
+    R1 --> Weekly["Weekly total (day/week/month windows)"]
+    R1 --> A[("data/activities.json")]
+    R1 --> L[("data/logs.json")]
+    R1 --> N[("data/notices.json")]
+    R2 --> L
+    R3 --> N
+    R5 --> A
+    R6 --> A
+    R8 --> U[("data/user.json")]
+
+    R9 --> U
+    R9 --> L
+    R9 --> Life["LIFESTYLE_ACTIVITY comparison"]
+    Life --> Map["ACTIVITY_FOR_API"]
+    Map --> Macros["Public macros service (HTTP)"]
 ```
 
 ## What it does
