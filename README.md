@@ -47,11 +47,15 @@ graph TB
     stats ~~~ targets
 
     getAct -->|reads| a1[activities.json]
-    postAct -->|writes| a2[activities.json]
+    postAct -->|reads| a2[activities.json]
+    postAct -->|writes| a2
     postLog -->|reads| a3[activities.json]
-    postLog -->|writes| logs1[logs.json]
-    postLog -->|writes| notes1[notices.json]
-    undo -->|writes| logs2[logs.json]
+    postLog -->|reads| logs1[logs.json]
+    postLog -->|writes| logs1
+    postLog -->|reads| notes1[notices.json]
+    postLog -->|writes| notes1
+    undo -->|reads| logs2[logs.json]
+    undo -->|writes| logs2
     getNotes -->|reads| notes2[notices.json]
     getCal -->|reads| logs3[logs.json]
     getCal -->|reads| a4[activities.json]
