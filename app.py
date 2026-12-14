@@ -1,11 +1,10 @@
 import json
-import urllib.parse
-import urllib.request
 from dataclasses import asdict
 from datetime import datetime, timedelta
 
 from flask import Flask, jsonify, request
 
+from adapters.macros_adapter import MacrosAdapter, MacrosUnavailable
 from builders.calories_response import CaloriesResponseBuilder
 from decorators.request_log import request_log
 from factories.records import (
@@ -21,7 +20,6 @@ from factories.records import (
     create_log_request,
     create_log_response,
     create_log_row,
-    create_macros_query,
     create_notice_records,
     create_period_request,
     create_request_stats_response,
@@ -31,7 +29,7 @@ from factories.records import (
     create_user_request,
     create_weekly_goal_reached,
 )
-from models.const import ACTIVITY_FOR_API, LIFESTYLE_ACTIVITY, MIN_CAL_PER_WEEK
+from models.const import LIFESTYLE_ACTIVITY, MIN_CAL_PER_WEEK
 from models.enums import ActivityLevel, Gender, Period
 from singleton.requests import Requests
 
@@ -432,22 +430,12 @@ def _daily_targets():
         if weekly_calories >= band[MIN_CAL_PER_WEEK]:
             level = name
 
-    api_activity = ACTIVITY_FOR_API[level]
-    macros_query = create_macros_query(saved_user, api_activity)
-    query = urllib.parse.urlencode(asdict(macros_query))
-    url = "https://calorieapiadmin.com/api/v1/public/calc/macros?" + query
-    print("calling", url)
-
+    adapter = MacrosAdapter()
+    api_activity = adapter.api_activity(level)
     try:
-        outgoing = urllib.request.Request(
-            url, headers={"User-Agent": "calorie-lab/1.0"}
-        )
-        remote = urllib.request.urlopen(outgoing, timeout=10)
-        payload = json.loads(remote.read().decode())
-        remote.close()
-    except Exception as err:
-        print("macros api failed", err)
-        return jsonify(asdict(create_error("could not load daily targets"))), 502
+        payload = adapter.daily_targets(saved_user, level)
+    except MacrosUnavailable as err:
+        return jsonify(asdict(create_error(str(err)))), 502
 
     response = create_targets_response(
         incoming.period.value,
