@@ -26,6 +26,11 @@ flowchart TD
 
     RL["decorators/request_log.py<br/>@request_log"]
     Req["Requests<br/>singleton/requests.py"]
+    Fac["factories/records.py<br/>create_* records"]
+    Bld["builders/calories_response.py<br/>CaloriesResponseBuilder"]
+    Mod["models/data.py<br/>dataclasses"]
+    Enu["models/enums.py<br/>ActivityLevel, Gender, Period"]
+    Con["models/const.py<br/>LIFESTYLE_ACTIVITY, ACTIVITY_FOR_API"]
 
     Client --> RL
     RL -->|"updates count, last_path, last_seconds"| Req
@@ -42,8 +47,20 @@ flowchart TD
 
     R4 -.->|"reads same instance"| Req
 
-    R1 --> Calc["Calorie calculation"]
-    R1 --> Weekly["Weekly total (day/week/month windows)"]
+    R1 --> Fac
+    R2 --> Fac
+    R3 --> Fac
+    R4 --> Fac
+    R5 --> Fac
+    R6 --> Fac
+    R7 --> Fac
+    R8 --> Fac
+    R9 --> Fac
+    R7 --> Bld
+    Fac --> Mod
+    Bld --> Mod
+    Mod --> Enu
+
     R1 --> A[("data/activities.json")]
     R1 --> L[("data/logs.json")]
     R1 --> N[("data/notices.json")]
@@ -55,9 +72,8 @@ flowchart TD
 
     R9 --> U
     R9 --> L
-    R9 --> Life["LIFESTYLE_ACTIVITY comparison"]
-    Life --> Map["ACTIVITY_FOR_API"]
-    Map --> Macros["Public macros service (HTTP)"]
+    R9 --> Con
+    Con --> Macros["Public macros service (HTTP)"]
 ```
 
 ## What it does
