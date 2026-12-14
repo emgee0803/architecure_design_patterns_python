@@ -30,7 +30,10 @@ flowchart TD
     Bld["builders/calories_response.py<br/>CaloriesResponseBuilder"]
     Mod["models/data.py<br/>dataclasses"]
     Enu["models/enums.py<br/>ActivityLevel, Gender, Period"]
-    Con["models/const.py<br/>LIFESTYLE_ACTIVITY, ACTIVITY_FOR_API"]
+    Con["models/const.py<br/>LIFESTYLE_ACTIVITY"]
+    TF["facades/targets_facade.py<br/>TargetsFacade"]
+    Adp["adapters/macros_adapter.py<br/>MacrosAdapter"]
+    Store["storage/json_files.py<br/>read_json / write_json"]
 
     Client --> RL
     RL -->|"updates count, last_path, last_seconds"| Req
@@ -46,6 +49,11 @@ flowchart TD
     RL --> R9["GET /targets"]
 
     R4 -.->|"reads same instance"| Req
+    R9 --> TF
+    TF --> Adp
+    TF --> Con
+    TF --> Store
+    Adp --> Macros["Public macros service (HTTP)"]
 
     R1 --> Fac
     R2 --> Fac
@@ -55,25 +63,22 @@ flowchart TD
     R6 --> Fac
     R7 --> Fac
     R8 --> Fac
-    R9 --> Fac
+    TF --> Fac
     R7 --> Bld
     Fac --> Mod
     Bld --> Mod
     Mod --> Enu
 
-    R1 --> A[("data/activities.json")]
-    R1 --> L[("data/logs.json")]
-    R1 --> N[("data/notices.json")]
-    R2 --> L
-    R3 --> N
-    R5 --> A
-    R6 --> A
-    R8 --> U[("data/user.json")]
-
-    R9 --> U
-    R9 --> L
-    R9 --> Con
-    Con --> Macros["Public macros service (HTTP)"]
+    R1 --> Store
+    R2 --> Store
+    R3 --> Store
+    R5 --> Store
+    R6 --> Store
+    R8 --> Store
+    Store --> A[("data/activities.json")]
+    Store --> L[("data/logs.json")]
+    Store --> N[("data/notices.json")]
+    Store --> U[("data/user.json")]
 ```
 
 ## What it does
