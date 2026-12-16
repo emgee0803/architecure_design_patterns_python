@@ -1,5 +1,4 @@
 from dataclasses import asdict
-from datetime import datetime, timedelta
 
 from flask import Flask, jsonify, request
 
@@ -8,21 +7,17 @@ from builders.calories_response import CaloriesResponseBuilder
 from decorators.request_log import request_log
 from facades.calories_app import CaloriesAppFacade
 from factories.records import (
-    burned_calories,
-    create_activity_logged,
     create_activity_record,
     create_activity_request,
     create_activity_response,
     create_error,
     create_log_request,
     create_log_response,
-    create_log_row,
     create_period_request,
     create_request_stats_response,
     create_targets_response,
     create_user_profile_response,
     create_user_request,
-    create_weekly_goal_reached,
 )
 from models.enums import Gender
 from rules.service import BusinessRulesService
@@ -32,13 +27,6 @@ app = Flask(__name__)
 
 facade = CaloriesAppFacade.get_instance()
 business_rules = BusinessRulesService()
-
-
-def _per_hour(activity_records, name):
-    for record in activity_records:
-        if record.name == name:
-            return record.calories_per_60_min
-    return None
 
 
 @app.route("/log", methods=["POST"])
@@ -68,37 +56,11 @@ def _log_activity():
     if minutes == int(minutes):
         minutes = int(minutes)
 
-    activity_records = facade.get_activities()
-    per_hour = _per_hour(activity_records, incoming.type)
-    if per_hour is None:
-        return jsonify(asdict(create_error("unknown activity"))), 400
-
-    calories = burned_calories(per_hour, minutes)
-
     try:
         log_records = facade.get_logs()
     except Exception as err:
         print("could not read logs", err)
         log_records = []
-
-    entry = create_log_row(
-        incoming.type, minutes, datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
-    )
-    log_records.append(entry)
-    facade.update_logs([asdict(row) for row in log_records])
-    print("saved", asdict(entry), "burned", calories)
-
-    week_start = datetime.now() - timedelta(days=7)
-    week_total = 0
-    for item in log_records:
-        when = datetime.strptime(item.logged_at, "%Y-%m-%dT%H:%M:%S")
-        if when < week_start or when > datetime.now():
-            continue
-        catalog = facade.get_activities()
-        item_per_hour = _per_hour(catalog, item.type)
-        if item_per_hour is None:
-            continue
-        week_total = week_total + burned_calories(item_per_hour, float(item.minutes))
 
     try:
         notice_records = facade.get_notices()
@@ -106,14 +68,24 @@ def _log_activity():
         print("could not read notices", err)
         notice_records = []
 
-    notice_records.append(create_activity_logged(entry, calories))
-    if week_total >= 500:
-        notice_records.append(create_weekly_goal_reached(week_total, entry.logged_at))
-        print("weekly goal reached", week_total)
+    logged = business_rules.log_session(
+        facade.get_activities(),
+        log_records,
+        notice_records,
+        incoming.type,
+        minutes,
+    )
+    if logged is None:
+        return jsonify(asdict(create_error("unknown activity"))), 400
 
-    facade.update_notices([asdict(row) for row in notice_records])
+    facade.update_logs([asdict(row) for row in logged.logs])
+    print("saved", asdict(logged.entry), "burned", logged.calories)
+    facade.update_notices([asdict(row) for row in logged.notices])
 
-    return jsonify(asdict(create_log_response(entry, calories, week_total))), 201
+    response = create_log_response(
+        logged.entry, logged.calories, logged.weekly_calories
+    )
+    return jsonify(asdict(response)), 201
 
 
 @app.route("/log/undo", methods=["POST"])
@@ -126,13 +98,13 @@ def undo_log():
         print("could not read logs", err)
         log_records = []
 
-    if len(log_records) == 0:
+    undone = business_rules.undo_last(log_records)
+    if undone is None:
         return jsonify(asdict(create_error("nothing to undo"))), 400
 
-    removed = log_records.pop()
-    facade.update_logs([asdict(row) for row in log_records])
-    print("undid", asdict(removed))
-    return jsonify(asdict(removed)), 200
+    facade.update_logs([asdict(row) for row in undone.logs])
+    print("undid", asdict(undone.removed))
+    return jsonify(asdict(undone.removed)), 200
 
 
 @app.route("/notices", methods=["GET"])
