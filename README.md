@@ -31,9 +31,12 @@ flowchart TD
     Mod["models/data.py<br/>dataclasses"]
     Enu["models/enums.py<br/>ActivityLevel, Gender, Period"]
     Con["models/const.py<br/>LIFESTYLE_ACTIVITY"]
-    TF["facades/data_target.py<br/>DataTargetFacade (delegates only)"]
+    TF["facades/calories_app.py<br/>CaloriesAppFacade (delegates only)"]
     Adp["adapters/macros.py<br/>MacrosAdapter"]
     Store["adapters/database.py<br/>DatabaseAdapter"]
+    BRS["rules/service.py<br/>BusinessRulesService"]
+    Strat["rules/strategies.py<br/>Day / Week / MonthPeriodStrategy"]
+    Cmd["rules/commands.py<br/>LogSessionCommand, UndoLogCommand"]
 
     Client --> RL
     RL -->|"updates count, last_path, last_seconds"| Req
@@ -49,7 +52,9 @@ flowchart TD
     RL --> R9["GET /targets"]
 
     R4 -.->|"reads same instance"| Req
-    R9 --> Con
+    BRS --> Con
+    BRS --> Strat
+    BRS --> Cmd
     TF --> Adp
     TF --> Store
     Adp --> Macros["Public macros service (HTTP)"]
@@ -69,13 +74,17 @@ flowchart TD
     Bld --> Mod
     Mod --> Enu
 
+    R1 --> BRS
+    R2 --> BRS
     R1 --> TF
     R2 --> TF
     R3 --> TF
     R5 --> TF
     R6 --> TF
+    R7 --> BRS
     R7 --> TF
     R8 --> TF
+    R9 --> BRS
     R9 --> TF
     Store --> A[("data/activities.json")]
     Store --> L[("data/logs.json")]
