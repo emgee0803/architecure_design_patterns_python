@@ -10,6 +10,7 @@ from models.data import (
     LogResponse,
     LogRow,
     MacrosQuery,
+    MacrosResponse,
     PeriodRequest,
     RequestStatsResponse,
     TargetsResponse,
@@ -198,4 +199,13 @@ def create_macros_query(user, activity):
         height_cm=user.height_cm,
         activity=activity,
         goal=user.goal,
+    )
+
+
+def create_macros_response(activity, daily_targets, bmr, tdee):
+    return MacrosResponse(
+        activity=activity,
+        daily_targets=daily_targets,
+        bmr=bmr,
+        tdee=tdee,
     )

@@ -155,3 +155,11 @@ class MacrosQuery:
     height_cm: float
     activity: str
     goal: str
+
+
+@dataclass
+class MacrosResponse:
+    activity: str
+    daily_targets: Any
+    bmr: Any
+    tdee: Any
