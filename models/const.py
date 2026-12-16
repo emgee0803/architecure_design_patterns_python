@@ -32,11 +32,3 @@ LIFESTYLE_ACTIVITY = {
         Gender.FEMALE: {MIN_CAL_PER_WEEK: 14455, MAX_CAL_PER_WEEK: 17752},
     },
 }
-
-ACTIVITY_FOR_API = {
-    ActivityLevel.NOT_ACTIVE: "sedentary",
-    ActivityLevel.LITTLE_ACTIVITY: "lightly_active",
-    ActivityLevel.MODERATE: "moderately_active",
-    ActivityLevel.ACTIVE: "very_active",
-    ActivityLevel.VERY_ACTIVE: "extra_active",
-}
