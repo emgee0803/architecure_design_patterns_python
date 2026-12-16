@@ -31,9 +31,9 @@ flowchart TD
     Mod["models/data.py<br/>dataclasses"]
     Enu["models/enums.py<br/>ActivityLevel, Gender, Period"]
     Con["models/const.py<br/>LIFESTYLE_ACTIVITY"]
-    TF["facades/targets_facade.py<br/>TargetsFacade"]
-    Adp["adapters/macros_adapter.py<br/>MacrosAdapter"]
-    Store["storage/json_files.py<br/>read_json / write_json"]
+    TF["facades/data_target.py<br/>DataTargetFacade (delegates only)"]
+    Adp["adapters/macros.py<br/>MacrosAdapter"]
+    Store["adapters/database.py<br/>DatabaseAdapter"]
 
     Client --> RL
     RL -->|"updates count, last_path, last_seconds"| Req
@@ -49,9 +49,8 @@ flowchart TD
     RL --> R9["GET /targets"]
 
     R4 -.->|"reads same instance"| Req
-    R9 --> TF
+    R9 --> Con
     TF --> Adp
-    TF --> Con
     TF --> Store
     Adp --> Macros["Public macros service (HTTP)"]
 
@@ -63,18 +62,21 @@ flowchart TD
     R6 --> Fac
     R7 --> Fac
     R8 --> Fac
-    TF --> Fac
+    Store --> Fac
+    Adp --> Fac
     R7 --> Bld
     Fac --> Mod
     Bld --> Mod
     Mod --> Enu
 
-    R1 --> Store
-    R2 --> Store
-    R3 --> Store
-    R5 --> Store
-    R6 --> Store
-    R8 --> Store
+    R1 --> TF
+    R2 --> TF
+    R3 --> TF
+    R5 --> TF
+    R6 --> TF
+    R7 --> TF
+    R8 --> TF
+    R9 --> TF
     Store --> A[("data/activities.json")]
     Store --> L[("data/logs.json")]
     Store --> N[("data/notices.json")]
